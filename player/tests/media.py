@@ -4,8 +4,8 @@ import json, os, pathlib, shutil, socket, subprocess, tempfile, time
 with tempfile.TemporaryDirectory() as tmp:
     root=pathlib.Path(tmp)
     exe=root/'votify-dock'
-    shutil.copy('target/release/votify-dock',exe)
-    for name,script in [('wpctl','echo "$@" > "$XDG_RUNTIME_DIR/volume.txt"'),('yt-dlp','echo https://example.invalid/silence'),('ffplay','if test -f "$XDG_RUNTIME_DIR/fail"; then sleep 1.2; exit 0; fi\nexec /usr/bin/ffplay -nodisp -autoexit -vn -loglevel error -f lavfi -i anullsrc=d=45')]:
+    shutil.copy(pathlib.Path(os.getenv('CARGO_TARGET_DIR','target'))/'release/votify-dock',exe)
+    for name,script in [('wpctl','echo "$@" > "$XDG_RUNTIME_DIR/volume.txt"'),('yt-dlp','while test -f "$XDG_RUNTIME_DIR/hold"; do sleep .02; done; echo https://example.invalid/silence'),('ffplay','if test -f "$XDG_RUNTIME_DIR/fail"; then sleep 1.2; exit 0; fi\nexec /usr/bin/ffplay -nodisp -autoexit -vn -loglevel error -f lavfi -i anullsrc=d=45')]:
         f=root/name
         f.write_text('#!/bin/sh\n'+script+'\n')
         f.chmod(0o700)
@@ -31,7 +31,20 @@ with tempfile.TemporaryDirectory() as tmp:
             assert ctl('metadata','artist')=='Votify'
             assert ctl('metadata','mpris:artUrl')==tracks[index]['cover']
             assert ctl('status')=='Playing'
+        # Pause during lookup must survive the arrival of a stream URL.
+        (root/'hold').touch()
         sock.sendall((json.dumps({'Queue':[tracks,0]})+'\n').encode())
+        while not json.loads(reader.readline())['loading']:
+            pass
+        ctl('pause')
+        state=json.loads(reader.readline())
+        assert state['loading'] and state['paused'],state
+        (root/'hold').unlink()
+        while True:
+            state=json.loads(reader.readline())
+            if not state['loading']: break
+        assert state['paused'] and ctl('status')=='Paused',state
+        ctl('play')
         wait_for(0)
         ctl('volume','0.37')
         time.sleep(.2)
@@ -61,11 +74,23 @@ with tempfile.TemporaryDirectory() as tmp:
         (root/'fail').unlink()
         sock.sendall(b'"Toggle"\n')
         wait_for(0)
+        ctl('stop')
+        while json.loads(reader.readline())['track'] is not None:
+            pass
+        # Use a volume change as a barrier after a stale Next command.
+        sock.sendall(b'"Next"\n{"Volume":42}\n')
+        while True:
+            state=json.loads(reader.readline())
+            assert state['track'] is None,state
+            if state['volume']==42: break
+        sock.sendall((json.dumps({'Queue':[tracks,0]})+'\n').encode())
+        wait_for(0)
         reader.close()
         sock.close()
         time.sleep(.55)
         assert ctl('status')=='Playing'
-        ctl('stop')
+        helper=pathlib.Path(__file__).resolve().parents[2]/'stop_playback.py'
+        subprocess.run(['python3','-I',helper],env=env,check=True,timeout=3)
         assert proc.wait(timeout=5)==0
         print('MPRIS OK')
     finally:

@@ -1287,7 +1287,7 @@ impl Panel {
                 } else {
                     tr("Пауза")
                 },
-                !self.state.loading,
+                true,
                 0.,
             ),
             (next, Action::Next, tr("Следующий"), self.state.next, 1.),
@@ -1327,10 +1327,6 @@ impl Panel {
                     2,
                     c,
                 );
-            } else if self.state.loading {
-                for dx in [-7., 0., 7.] {
-                    p.circle_filled(at + vec2(dx, 0.), 2., white);
-                }
             } else if self.state.paused {
                 triangle(p, at, 1., 1.28 * scale, c)
             } else {

@@ -348,6 +348,8 @@ async fn service() -> Result<(), Box<dyn std::error::Error>> {
     let mut volume = None;
     let mut pending_volume = false;
     let mut retry_offset = None;
+    // Hold a resolved stream without starting ffplay when paused during lookup.
+    let mut ready_url = None;
     let mut generation = 0u64;
     let mut idle = Instant::now();
     let mut tick = tokio::time::interval(Duration::from_millis(500));
@@ -368,12 +370,25 @@ async fn service() -> Result<(), Box<dyn std::error::Error>> {
                     volume=Some(value.min(100));
                     pending_volume=true;
                 }
-                Action::Stop=>{state=State::default();audio=None;if let Some(job)=resolve.take(){job.abort()}}
+                Action::Stop=>{
+                    state=State::default();
+                    queue=Vec::new();
+                    index=0;
+                    audio=None;
+                    ready_url=None;
+                    if let Some(job)=resolve.take(){job.abort()}
+                }
                 Action::Pause|Action::Play|Action::Toggle=>{
                     if let Some(a)=&mut audio{
                         a.pause(match action{Action::Toggle=>!a.paused,Action::Pause=>true,_=>false});
                         state.paused=a.paused;
-                    } else if state.track.is_some() && resolve.is_none() && !matches!(action,Action::Pause) {
+                    } else if resolve.is_some() || ready_url.is_some() {
+                        state.paused=match action {
+                            Action::Toggle=>!state.paused,
+                            Action::Pause=>true,
+                            _=>false,
+                        };
+                    } else if state.track.is_some() && !matches!(action,Action::Pause) {
                         load=true;
                     }
                 }
@@ -397,17 +412,14 @@ async fn service() -> Result<(), Box<dyn std::error::Error>> {
                 state.loading=false;
                 match resolved {
                     Ok(Ok((resolved_track,url)))=>{
-                    resolved_metadata=resolved_track.platform=="lookup";
-                    state.track=Some(resolved_track);
-                    match Audio::start(url,retry_offset.unwrap_or(0)){
-                        Ok(a)=>{audio=Some(a);pending_volume=volume.is_some()},
-                        Err(e)=>state.error=format!("ffplay: {e}"),
-                    }
+                        resolved_metadata=resolved_track.platform=="lookup";
+                        state.track=Some(resolved_track);
+                        ready_url=Some(url);
                     }
                     Ok(Err(message))=>state.error=message.into(),
                     Err(_)=>state.error="Сбой загрузки трека".into(),
                 }
-                state.paused=audio.is_none();
+                if ready_url.is_none(){state.paused=true;}
             }
             _=tick.tick()=>{
                 if let Some(a)=&mut audio{
@@ -440,12 +452,13 @@ async fn service() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     }
                 }else{
-                    if resolve.is_none() && states.receiver_count()==0 && idle.elapsed()>Duration::from_secs(3){break}
+                    if ready_url.is_none() && resolve.is_none() && states.receiver_count()==0 && idle.elapsed()>Duration::from_secs(3){break}
                     continue
                 }
             }
         }
         if load {
+            ready_url = None;
             audio = None;
             generation += 1;
             if let Some(job) = resolve.take() {
@@ -491,6 +504,20 @@ async fn service() -> Result<(), Box<dyn std::error::Error>> {
                     .map(|url| (track, url))
                     .ok_or("Не удалось получить аудиопоток")
             }));
+        }
+        if !state.paused {
+            if let Some(url) = ready_url.take() {
+                match Audio::start(url, retry_offset.unwrap_or(0)) {
+                    Ok(a) => {
+                        audio = Some(a);
+                        pending_volume = volume.is_some();
+                    }
+                    Err(e) => {
+                        state.error = format!("ffplay: {e}");
+                        state.paused = true;
+                    }
+                }
+            }
         }
         if let Some(a) = &audio {
             state.position_us = a.position();
@@ -556,7 +583,9 @@ async fn service() -> Result<(), Box<dyn std::error::Error>> {
                     p.set_volume(f64::from(level) / 100.).await?;
                 }
                 p.set_can_seek(audio.is_some() && t.duration > 0).await?;
-                p.set_playback_status(if audio.is_none() {
+                p.set_playback_status(if ready_url.is_some() || (state.loading && state.paused) {
+                    PlaybackStatus::Paused
+                } else if audio.is_none() {
                     PlaybackStatus::Stopped
                 } else if state.paused {
                     PlaybackStatus::Paused
