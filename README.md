@@ -52,6 +52,7 @@ Playlist order and duplicates are preserved for complete Apple Music imports. Im
 ## Runtime and permissions
 
 - **exec** launches the local companion via sh. It uses ffplay for playback, wpctl for per-player volume, yt-dlp for some metadata and stream lookups, and Python 3 with Firefox for long Apple Music imports.
+- **network** allows track searches, artwork requests, playlist imports and streaming. The plugin checks this permission before starting the companion. Revoking it closes the popup and sends a local stop command to the playback service.
 - **clipboard** enables copy and paste shortcuts via wl-copy and wl-paste in the popup. The plugin does not monitor clipboard history.
 - Search and import send requests to the relevant online services. The local library is stored in `playlists.json` beside the installed companion. MPRIS exposes playback controls and track metadata on the session bus.
 

@@ -1,5 +1,6 @@
 {
   "description": "Search music, import playlists and control RIZE from the bar or dock",
   "player": "Player",
-  "missing": "Run sh build-player.sh in the RIZE plugin directory to install the player."
+  "missing": "Run sh build-player.sh in the RIZE plugin directory to install the player.",
+  "network_required": "Enable network access for RIZE in Settings → Plugins to search, import and stream music."
 }

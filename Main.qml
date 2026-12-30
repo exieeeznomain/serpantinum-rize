@@ -6,11 +6,25 @@ PluginMain {
     property var docks: []
     property var bars: []
     property var job: null
+    readonly property bool networkAllowed: !!plugin && plugin.permissions.has("network")
+
+    onNetworkAllowedChanged: {
+        if (networkAllowed || !plugin) return
+        if (job && job.running) job.stop()
+        job = null
+        // Playback can outlive the popup. Stop it over its local socket.
+        if (plugin.permissions.has("exec"))
+            plugin.exec(["python3", "-I", plugin.path + "/stop_playback.py"])
+    }
 
     function toggle(screen, edge, x, y, page) {
         if (job && job.running) {
             job.stop()
             job = null
+            return
+        }
+        if (!networkAllowed) {
+            plugin.notify("RIZE", plugin.t("network_required"))
             return
         }
         if (!screen) return
