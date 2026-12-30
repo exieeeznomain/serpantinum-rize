@@ -1,4 +1,4 @@
-![RIZE player with playlist import and playback controls](preview.png)
+![RIZE popup showing Starboy by The Weeknd featuring Daft Punk](preview.png)
 
 # RIZE for Serpantinum
 
@@ -71,12 +71,14 @@ Playlist order and duplicates are preserved for complete Apple Music imports. Im
 
 ## Memory
 
-One paused session on Niri measured **68.7 MiB total PSS** across the open search popup (14.0 MiB), playback service (15.6 MiB) and ffplay (39.1 MiB). The separate Serpantinum shell and temporary import tools are excluded. Usage varies by device, playback state and library size. The banner shows a rounded measurement and illustrative album art.
+One paused session on Niri measured **68.7 MiB total PSS** across the open search popup (14.0 MiB), playback service (15.6 MiB) and ffplay (39.1 MiB). The separate Serpantinum shell and temporary import tools are excluded. Usage varies by device, playback state and library size.
 
 ## Updates and removal
 
 Run `git pull --ff-only` and `./build-player.sh` to update a local checkout. Close the popup and stop playback before restarting RIZE to load the new service. Run `serpantinum plugin unlink exieeez.rize` to remove the local link. This keeps your playlists.
 
 ## License
+
+The preview shows the current RIZE popup with sample playback data. The [Starboy album artwork](https://music.apple.com/us/song/1440870375) belongs to its respective rights holders and is excluded from the plugin license.
 
 [GNU GPL v3](LICENSE). Inter is distributed under the [SIL Open Font License](player/assets/INTER_LICENSE.txt). The Wayland integration includes code adapted from [Smithay Client Toolkit](player/SCTK-LICENSE.txt).
