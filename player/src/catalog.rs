@@ -136,7 +136,7 @@ async fn deezer(query: &str) -> Option<Vec<Track>> {
 async fn songs(query: &str) -> Option<Vec<Track>> {
     let data:Value=HTTP.post("https://music.youtube.com/youtubei/v1/search?prettyPrint=false")
         .json(&json!({"query":query,"params":"EgWKAQIIAWoKEAoQAxAEEAkQBQ==",
-        "context":{"client":{"clientName":"WEB_REMIX","clientVersion":"1.20260707.12.00","hl":"ru"}}}))
+        "context":{"client":{"clientName":"WEB_REMIX","clientVersion":"1.20260707.12.00","hl":crate::locale::youtube().0,"gl":crate::locale::youtube().1}}}))
         .send().await.ok()?.error_for_status().ok()?.json().await.ok()?;
     let mut rows = vec![];
     for shelf in data.pointer("/contents/tabbedSearchResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer/contents")?.as_array()?{

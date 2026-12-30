@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.sdk
 
 PluginMain {
@@ -8,19 +9,34 @@ PluginMain {
     property var job: null
     readonly property bool networkAllowed: !!plugin && plugin.permissions.has("network")
 
-    onNetworkAllowedChanged: {
-        if (networkAllowed || !plugin) return
+    readonly property bool clipboardAllowed: !!plugin && plugin.permissions.has("clipboard")
+
+    function closePopup() {
         if (job && job.running) job.stop()
         job = null
-        // Playback can outlive the popup. Stop it over its local socket.
-        if (plugin.permissions.has("exec"))
-            plugin.exec(["python3", "-I", plugin.path + "/stop_playback.py"])
     }
 
+    function stopPlayback(unloading) {
+        closePopup()
+        if (!plugin || !plugin.permissions.has("exec")) return
+        const command = ["python3", "-I", plugin.path + "/stop_playback.py"]
+        // PluginContext destroys managed processes before Python can start on unload.
+        if (unloading) Quickshell.execDetached(command)
+        else plugin.exec(command)
+    }
+
+    onUnloading: stopPlayback(true)
+    onNetworkAllowedChanged: if (plugin && !networkAllowed) stopPlayback(false)
+    onClipboardAllowedChanged: if (!clipboardAllowed) closePopup()
+
     function toggle(screen, edge, x, y, page) {
+        if (!plugin.permissions.has("exec")) {
+            closePopup()
+            plugin.notify("RIZE", plugin.t("exec_required"))
+            return
+        }
         if (job && job.running) {
-            job.stop()
-            job = null
+            closePopup()
             return
         }
         if (!networkAllowed) {
@@ -34,13 +50,15 @@ PluginMain {
         const top = edge === "top" ? y + gap : edge === "bottom" ? y - size - gap : y - size / 2
         const px = Math.round(Math.max(4, Math.min(left, screen.width - size - 4)))
         const py = Math.round(Math.max(4, Math.min(top, screen.height - size - 4)))
-        job = plugin.run(["sh", plugin.path + "/launch", screen.name, String(px), String(py), page, plugin.permissions.has("clipboard") ? "allow" : "deny"], {
+        const popup = plugin.run(["sh", plugin.path + "/launch", screen.name, String(px), String(py), page, clipboardAllowed ? "allow" : "deny", plugin.shell.language || "en"], {
             onExit: (code, out, err) => {
+                if (root.job !== popup) return
                 root.job = null
                 if (code === 127) root.plugin.notify("RIZE", root.plugin.t("missing"))
                 else if (code !== 0) root.plugin.log.warn("RIZE: " + code + " " + err.slice(0, 240))
             }
         })
+        job = popup
     }
 
     Ipc {

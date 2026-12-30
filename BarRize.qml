@@ -19,10 +19,8 @@ BarFace {
     onClicked: open("search")
     onRightClicked: open("library")
     onMiddleClicked: open("playing")
-    Image {
-        width: root.s(24)
-        height: width
-        source: Qt.resolvedUrl("rize.png")
-        mipmap: true
+    PluginIcon {
+        text: "󰎈"
+        font.pixelSize: root.s(18)
     }
 }

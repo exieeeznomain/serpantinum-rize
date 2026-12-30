@@ -1,11 +1,5 @@
-use axum::{extract::Query, response::Json};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Deserialize)]
-pub struct ImportQuery {
-    pub url: Option<String>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ImportTrackItem {
@@ -160,32 +154,4 @@ impl ImportService {
 
         None
     }
-}
-
-pub async fn handle_import(
-    axum::extract::State(service): axum::extract::State<ImportService>,
-    Query(q): Query<ImportQuery>,
-) -> Json<ImportResponse> {
-    let url = q.url.as_deref().unwrap_or("").trim();
-    if url.is_empty() {
-        return Json(ImportResponse {
-            success: false,
-            name: String::new(),
-            tracks: Vec::new(),
-            error: Some("Missing url".to_string()),
-        });
-    }
-
-    if url.contains("music.yandex") {
-        if let Some(resp) = service.import_yandex(url).await {
-            return Json(resp);
-        }
-    }
-
-    Json(ImportResponse {
-        success: false,
-        name: String::new(),
-        tracks: Vec::new(),
-        error: Some("Unsupported import URL".to_string()),
-    })
 }

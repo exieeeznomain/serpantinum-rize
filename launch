@@ -6,4 +6,5 @@ if [ ! -x "$player" ]; then
     exit 127
 fi
 export RIZE_CLIPBOARD="${5:-deny}"
+export RIZE_LANG="${6:-en}"
 exec "$player" --popup "$1" "$2" "$3" "$4"

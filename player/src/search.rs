@@ -1,13 +1,5 @@
-use axum::{extract::Query, response::Json};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Deserialize)]
-pub struct SearchQuery {
-    pub q: Option<String>,
-    pub limit: Option<usize>,
-    pub engine: Option<String>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SearchTrack {
@@ -19,12 +11,6 @@ pub struct SearchTrack {
     pub thumbnail: String,
     pub url: String,
     pub platform: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SearchResponse {
-    pub success: bool,
-    pub tracks: Vec<SearchTrack>,
 }
 
 #[derive(Clone)]
@@ -73,8 +59,8 @@ impl SearchService {
                 "client": {
                     "clientName": "WEB",
                     "clientVersion": "2.20241021.01.00",
-                    "hl": "ru",
-                    "gl": "RU"
+                    "hl": crate::locale::youtube().0,
+                    "gl": crate::locale::youtube().1
                 }
             },
             "query": format!("{} music", query.trim())
@@ -176,6 +162,7 @@ impl SearchService {
         tracks
     }
 
+    #[cfg(test)]
     pub fn get_demo_catalog(&self, limit: usize) -> Vec<SearchTrack> {
         let demos = vec![
             ("demo-01", "Неоновый дождь", "The Weeknd", 26),
@@ -202,33 +189,4 @@ impl SearchService {
         }).collect()
     }
 
-    pub async fn search(&self, q: &str, limit: usize) -> Vec<SearchTrack> {
-        let tracks = self.search_youtube(q, limit).await;
-        if tracks.is_empty() {
-            self.get_demo_catalog(limit)
-        } else {
-            tracks
-        }
-    }
-}
-
-pub async fn handle_search(
-    axum::extract::State(service): axum::extract::State<SearchService>,
-    Query(q): Query<SearchQuery>,
-) -> Json<SearchResponse> {
-    let query_str = q.q.as_deref().unwrap_or("").trim();
-    let limit = q.limit.unwrap_or(25).clamp(1, 50);
-
-    if query_str.is_empty() {
-        return Json(SearchResponse {
-            success: false,
-            tracks: Vec::new(),
-        });
-    }
-
-    let tracks = service.search(query_str, limit).await;
-    Json(SearchResponse {
-        success: true,
-        tracks,
-    })
 }

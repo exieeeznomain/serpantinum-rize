@@ -3,7 +3,7 @@
   "id": "exieeez.rize",
   "name": "RIZE",
   "description": "@description",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "api": 1,
   "serpantinum": ">=2.8.3",
   "programs": [
@@ -52,6 +52,6 @@
   ],
   "license": "GPL-3.0-only",
   "i18n": "i18n",
-  "icon": "rize.png",
+  "icon": "󰎈",
   "homepage": "https://github.com/exieeeznomain/serpantinum-rize"
 }

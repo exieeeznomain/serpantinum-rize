@@ -144,7 +144,7 @@ fn button(ui: &Ui, t: Theme, r: Rect, icon: Icon, filled: bool, tip: &str) -> bo
     } else if hovered {
         t.hover
     } else {
-        t.text.gamma_multiply(0.10)
+        t.raised
     };
     ui.painter().rect_filled(
         r.shrink(if resp.is_pointer_button_down_on() {
@@ -177,14 +177,12 @@ impl Panel {
         }
         Image::new((self.logo.id(), Vec2::splat(34.))).paint_at(ui, area(9., 12., 34., 34.));
         label(ui, area(46., 12., 74., 34.), "RIZE", 17., t.text);
-        ui.painter().rect_filled(
-            area(124., 12., 204., 34.),
-            t.radius,
-            t.text.gamma_multiply(0.10),
-        );
+        let offset = if self.popup { 42. } else { 0. };
+        ui.painter()
+            .rect_filled(area(offset + 124., 12., 204., 34.), t.radius, t.surface);
         for (lib, r, name) in [
-            (false, area(127., 15., 80., 28.), tr("Поиск")),
-            (true, area(209., 15., 116., 28.), tr("Медиатека")),
+            (false, area(offset + 127., 15., 80., 28.), tr("Поиск")),
+            (true, area(offset + 209., 15., 116., 28.), tr("Медиатека")),
         ] {
             let tab = ui
                 .interact(r, ui.id().with(name), Sense::click())
@@ -211,14 +209,16 @@ impl Panel {
             }
             center(ui, r, name, 13., if active { t.base } else { t.text });
         }
-        if button(
-            ui,
-            t,
-            area(340., 13., 30., 30.),
-            Icon::Close,
-            false,
-            tr("Закрыть панель"),
-        ) {
+        if !self.popup
+            && button(
+                ui,
+                t,
+                area(340., 13., 30., 30.),
+                Icon::Close,
+                false,
+                tr("Закрыть панель"),
+            )
+        {
             ui.ctx().send_viewport_cmd(ViewportCommand::Close)
         }
     }
@@ -265,8 +265,11 @@ impl Panel {
                 if active {
                     t.primary
                 } else {
-                    t.text
-                        .gamma_multiply(if resp.hovered() { 0.22 } else { 0.12 })
+                    if resp.hovered() {
+                        t.hover
+                    } else {
+                        t.raised
+                    }
                 },
             );
             center(ui, r, txt, 13., if active { t.base } else { t.text });
@@ -326,8 +329,7 @@ impl Panel {
             t.muted,
         );
         let field = area(14., 142., 356., 40.);
-        ui.painter()
-            .rect_filled(field, t.radius, t.text.gamma_multiply(0.12));
+        ui.painter().rect_filled(field, t.radius, t.surface);
         let resp = ui.put(
             field.shrink(9.),
             TextEdit::singleline(&mut self.import_text)
@@ -357,8 +359,7 @@ impl Panel {
             ui.painter().rect_filled(
                 rect,
                 t.radius,
-                t.text
-                    .gamma_multiply(if resp.hovered() { 0.22 } else { 0.12 }),
+                if resp.hovered() { t.hover } else { t.raised },
             );
             let title_width = ui
                 .painter()
@@ -397,16 +398,14 @@ impl Panel {
                     let (r, resp) =
                         ui.allocate_exact_size(vec2(ui.available_width(), 50.), Sense::click());
                     if resp.hovered() {
-                        ui.painter()
-                            .rect_filled(r, t.radius, t.text.gamma_multiply(0.1));
+                        ui.painter().rect_filled(r, t.radius, t.hover);
                     }
                     let art =
                         Rect::from_center_size(r.left_center() + vec2(24., 0.), Vec2::splat(34.));
                     if let Some(item) = first {
                         self.cover(ui, t, art, item)
                     } else {
-                        ui.painter()
-                            .rect_filled(art, t.radius, t.text.gamma_multiply(0.12));
+                        ui.painter().rect_filled(art, t.radius, t.surface);
                         draw(ui, art.center(), Icon::Music, t.primary);
                     }
                     label(
@@ -436,8 +435,7 @@ impl Panel {
     }
     fn input(&mut self, ui: &mut Ui, t: Theme) {
         let r = area(14., 58., 356., 42.);
-        ui.painter()
-            .rect_filled(r, t.radius, t.text.gamma_multiply(0.10));
+        ui.painter().rect_filled(r, t.radius, t.surface);
         if self.choosing {
             label(
                 ui,
@@ -653,8 +651,11 @@ impl Panel {
                             .on_hover_cursor(CursorIcon::PointingHand);
                         let current = self.state.track.as_ref().is_some_and(|v| v.id == track.id);
                         if row.hovered() || current {
-                            ui.painter()
-                                .rect_filled(r, t.radius, t.text.gamma_multiply(0.12));
+                            ui.painter().rect_filled(
+                                r,
+                                t.radius,
+                                if row.hovered() { t.hover } else { t.raised },
+                            );
                         }
                         let cover =
                             Rect::from_center_size(r.left_center() + vec2(27., 0.), vec2(44., 44.));
@@ -1087,11 +1088,7 @@ impl Panel {
                 .paint_at(ui, bounds);
         }
         p.rect_filled(bounds, t.radius, Color32::from_black_alpha(132));
-        let ink = Theme {
-            text: Color32::WHITE,
-            hover: Color32::from_white_alpha(46),
-            ..t
-        };
+        let ink = t;
         if button(
             ui,
             ink,
@@ -1103,14 +1100,16 @@ impl Panel {
             self.controls.expanded = false;
             ui.ctx().request_repaint();
         }
-        if button(
-            ui,
-            ink,
-            area(338., 13., 32., 32.),
-            Icon::Close,
-            false,
-            tr("Закрыть панель"),
-        ) {
+        if !self.popup
+            && button(
+                ui,
+                ink,
+                area(338., 13., 32., 32.),
+                Icon::Close,
+                false,
+                tr("Закрыть панель"),
+            )
+        {
             ui.ctx().send_viewport_cmd(ViewportCommand::Close);
         }
         let drag = ui.interact(

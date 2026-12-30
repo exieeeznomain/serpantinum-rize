@@ -1,16 +1,16 @@
 use std::sync::LazyLock;
 
-static ENGLISH: LazyLock<bool> = LazyLock::new(|| {
+static LOCALE: LazyLock<(String, String)> = LazyLock::new(|| {
     let language = std::env::var("RIZE_LANG")
         .ok()
         .or_else(crate::theme::language)
         .or_else(|| std::env::var("LANG").ok())
         .unwrap_or_default();
-    !language.to_ascii_lowercase().starts_with("ru")
+    locale_pair(&language)
 });
 
 pub fn tr(s: &str) -> &str {
-    if *ENGLISH {
+    if youtube().0 != "ru" {
         english(s)
     } else {
         s
@@ -18,6 +18,7 @@ pub fn tr(s: &str) -> &str {
 }
 fn english(s: &str) -> &str {
     match s {
+        "RIZE · Музыка" => "RIZE · Music",
         "Треков" => "Tracks",
         "Избранное" => "Favorites",
         "Поиск" => "Search",
@@ -96,5 +97,62 @@ fn english(s: &str) -> &str {
         }
         "Время ожидания истекло" => "Request timed out",
         _ => s,
+    }
+}
+
+pub fn youtube() -> (&'static str, &'static str) {
+    (&LOCALE.0, &LOCALE.1)
+}
+
+fn locale_pair(value: &str) -> (String, String) {
+    let mut parts = value
+        .split(['.', '@'])
+        .next()
+        .unwrap_or_default()
+        .split(['-', '_']);
+    let lang = parts.next().unwrap_or_default().to_ascii_lowercase();
+    let default = match lang.as_str() {
+        "ru" => "RU",
+        "uk" => "UA",
+        "en" => "US",
+        "pt" => "BR",
+        "ja" => "JP",
+        "zh" => "CN",
+        "ko" => "KR",
+        "de" => "DE",
+        "fr" => "FR",
+        "es" => "ES",
+        "it" => "IT",
+        "pl" => "PL",
+        "tr" => "TR",
+        "be" => "BY",
+        "ar" => "SA",
+        "hi" => "IN",
+        "nl" => "NL",
+        "sv" => "SE",
+        "cs" => "CZ",
+        "kk" => "KZ",
+        "vi" => "VN",
+        _ if lang.len() == 2 && lang.bytes().all(|b| b.is_ascii_alphabetic()) => "US",
+        _ => return ("en".into(), "US".into()),
+    };
+    let region = parts
+        .find(|s| s.len() == 2 && s.bytes().all(|b| b.is_ascii_alphabetic()))
+        .unwrap_or(default);
+    (lang, region.to_ascii_uppercase())
+}
+
+#[test]
+fn language_and_region() {
+    for (tag, hl, gl) in [
+        ("ru", "ru", "RU"),
+        ("uk", "uk", "UA"),
+        ("ru_KZ.UTF-8", "ru", "KZ"),
+        ("en-GB", "en", "GB"),
+        ("zh-Hant-TW", "zh", "TW"),
+        ("C", "en", "US"),
+        ("", "en", "US"),
+    ] {
+        assert_eq!(locale_pair(tag), (hl.into(), gl.into()));
     }
 }

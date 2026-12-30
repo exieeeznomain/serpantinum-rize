@@ -14,6 +14,7 @@ pub struct Theme {
     pub muted: Color32,
     pub primary: Color32,
     pub surface: Color32,
+    pub raised: Color32,
     pub hover: Color32,
     pub radius: u8,
     pub blur: bool,
@@ -71,10 +72,11 @@ fn parse(t: &Value, external: &Value) -> Theme {
         muted: if liquid {
             text
         } else {
-            color("subtext1", "#bac2de")
+            color("subtext0", "#a6adc8")
         },
         primary: color("blue", "#89b4fa"),
         surface: color("surface0", "#313244"),
+        raised: color("surface1", "#45475a"),
         hover: color("surface2", "#585b70"),
         radius: t["borderRadius"].as_u64().unwrap_or(8).min(48) as u8,
         blur: blur && opacity < 1.,
@@ -160,12 +162,13 @@ impl Shell {
         v.text_cursor.blink = false;
         v.window_fill = p.surface;
         v.widgets.inactive.bg_fill = p.surface;
+        v.widgets.active.bg_fill = p.raised;
         v.widgets.hovered.bg_fill = p.hover;
         ctx.set_visuals(v);
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(if p.blur {
             "RIZE".into()
         } else {
-            "RIZE · Музыка".into()
+            crate::locale::tr("RIZE · Музыка").into()
         }));
         p
     }
@@ -177,6 +180,12 @@ fn shell_palette() {
     assert_eq!(p.bg.a(), 54);
     assert_eq!(p.radius, 10);
     assert_eq!(p.primary, Color32::RED);
+    t["colors"] = serde_json::json!({"subtext0":"#ff0000","surface0":"#000000","surface1":"#ffffff","surface2":"#00ff00"});
+    let p = parse(&t, &Value::Null);
+    assert_eq!(
+        [p.muted, p.surface, p.raised, p.hover],
+        [Color32::RED, Color32::BLACK, Color32::WHITE, Color32::GREEN]
+    );
     t["matugen"] = true.into();
     t["blurStyle"] = "liquid".into();
     let p = parse(&t, &serde_json::json!({"blue":"#00ff00"}));

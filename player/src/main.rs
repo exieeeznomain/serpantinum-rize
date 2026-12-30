@@ -4,22 +4,20 @@ mod locale;
 const WINDOW: [f32; 2] = [384., 384.];
 mod art;
 mod icon;
-#[allow(dead_code)]
 mod import;
 mod imports;
 mod theme;
 mod view;
 use media::Action;
 mod media;
-#[allow(dead_code)]
 mod search;
-#[allow(dead_code)]
 mod stream;
 use eframe::egui;
 use search::{SearchService, SearchTrack as Track};
 use std::{collections::BTreeMap, fs, io, path::PathBuf, process::Command, sync::mpsc};
 type Lists = BTreeMap<String, Vec<Track>>;
 struct Panel {
+    popup: bool,
     controls: view::Controls,
     search_job: Option<tokio::task::JoinHandle<()>>,
     request: u64,
@@ -326,6 +324,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             egui::TextureOptions::LINEAR,
         );
         Panel {
+            popup,
             controls: view::Controls::new(now_playing),
             search_job: None,
             request: 0,

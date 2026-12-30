@@ -1,6 +1,6 @@
 [package]
 name = "votify-dock"
-version = "0.1.0"
+version = "0.1.2"
 edition = "2021"
 license = "GPL-3.0-only"
 
@@ -14,7 +14,6 @@ bytemuck = "1"
 calloop = "0.13"
 calloop-wayland-source = "0.3"
 eframe = { version = "0.33", default-features = false, features = ["default_fonts","glow","wayland","x11"] }
-axum = "0.7"
 tokio = {version="1",features=["rt-multi-thread","time","fs","net","sync","macros","io-util","process"]}
 regex = "1"
 serde = {version="1",features=["derive"]}
