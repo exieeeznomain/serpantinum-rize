@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "exieeez.rize",
+  "name": "RIZE",
+  "description": "@description",
+  "version": "0.1.0",
+  "api": 1,
+  "serpantinum": ">=2.8.3",
+  "programs": [
+    "ffplay",
+    "wpctl",
+    "wl-paste",
+    "wl-copy",
+    "python3",
+    {
+      "name": "firefox",
+      "optional": true
+    },
+    "sh",
+    {
+      "name": "yt-dlp",
+      "optional": true
+    }
+  ],
+  "main": "Main.qml",
+  "permissions": [
+    "exec",
+    "clipboard"
+  ],
+  "contributes": {
+    "barModules": [
+      {
+        "id": "rize",
+        "name": "@player",
+        "icon": "󰎈",
+        "face": "BarRize.qml"
+      }
+    ],
+    "additions": [
+      {
+        "id": "dock",
+        "place": "dock.item",
+        "name": "RIZE",
+        "icon": "󰎈",
+        "file": "DockRize.qml"
+      }
+    ]
+  },
+  "authors": [
+    "exieeeznomain"
+  ],
+  "license": "GPL-3.0-only",
+  "i18n": "i18n",
+  "icon": "rize.png",
+  "homepage": "https://github.com/exieeeznomain/serpantinum-rize"
+}

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+player="${XDG_DATA_HOME:-$HOME/.local/share}/votify-dock/votify-dock"
+if [ ! -x "$player" ]; then
+    echo "RIZE player missing. Run sh build-player.sh from the plugin directory." >&2
+    exit 127
+fi
+export RIZE_CLIPBOARD="${5:-deny}"
+exec "$player" --popup "$1" "$2" "$3" "$4"
