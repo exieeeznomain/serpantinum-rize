@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 800" width="1280" height="800">
+<defs>
+ <filter id="soft" x="-50%" y="-100%" width="200%" height="320%" color-interpolation-filters="sRGB">
+  <feGaussianBlur stdDeviation="19"/>
+ </filter>
+ <clipPath id="mini"><rect width="356" height="60" rx="16"/></clipPath>
+ <clipPath id="round"><rect width="384" height="384" rx="16"/></clipPath>
+ <rect id="tile" width="82" height="82" rx="18" fill="#11111d"/>
+</defs>
+<rect width="1280" height="800" fill="#b9bafb"/>
+<path d="M1280 30V800H454Z" fill="#9e9fe4"/>
+<g transform="translate(870 137) rotate(9) scale(1.46)">
+ <rect y="10" width="384" height="384" rx="16" fill="#29164a" opacity=".56" filter="url(#soft)"/>
+ <image xlink:href="library.png" width="384" height="384" clip-path="url(#round)"/>
+</g>
+<g transform="translate(598 141) rotate(-6) scale(1.46)">
+ <rect y="12" width="384" height="384" rx="16" fill="#281746" opacity=".55" filter="url(#soft)"/>
+ <image xlink:href="expanded.png" width="384" height="384" clip-path="url(#round)"/>
+</g>
+<g transform="translate(54 175) rotate(-5) scale(1.42)">
+ <rect y="11" width="356" height="60" rx="16" fill="#392453" opacity=".48" filter="url(#soft)"/>
+ <rect width="356" height="60" rx="16" fill="#191929"/>
+ <g clip-path="url(#mini)"><image xlink:href="library.png" x="-14" y="-310" width="384" height="384"/></g>
+</g>
+<g font-family="Iosevka Nerd Font" transform="translate(68 0) scale(1.18 1)" fill="#1e1e30">
+ <text y="421" font-weight="bold" font-size="116">RIZE</text>
+ <g font-size="31" font-weight="500" fill="#453959">
+ <text y="482">Import all tracks for free</text>
+ <text y="526">69 MiB RAM when paused</text>
+ </g>
+</g>
+<g transform="translate(68 583)">
+ <use xlink:href="#tile"/>
+ <circle cx="41" cy="41" r="26" fill="#40dc82"/>
+ <path d="M24 34Q42 28 59 37M26 42Q42 37 56 45M28 50Q41 46 53 52" fill="none" stroke="#11111d" stroke-width="4.2" stroke-linecap="round"/>
+ <g transform="translate(100 0)">
+ <use xlink:href="#tile"/>
+ <path fill="#ff728a" d="M57 15L32 20Q29 20 29 24V50L22 52C10 56 15 71 27 67Q35 65 35 56V33L55 29V45L47 47C35 51 40 66 52 62Q61 60 61 51V19Q61 14 57 15Z"/>
+ </g>
+ <g transform="translate(200 0)">
+ <use xlink:href="#tile"/>
+ <rect x="12" y="21" width="58" height="40" rx="11" fill="#ff515c"/>
+ <path d="M36 31L53 41 36 51Z" fill="white"/>
+ </g>
+ <g transform="translate(300 0)">
+ <use xlink:href="#tile"/>
+ <path d="M38 27Q58 20 61 40C75 37 80 58 64 58H38Z" fill="#ff995a"/>
+ <path d="M13 44V54M19 40V56M25 35V56M31 33V56" stroke="#ff995a" stroke-width="4" stroke-linecap="round"/>
+ </g>
+</g>
+</svg>
